@@ -131,11 +131,13 @@
       "link_pipeline": "",
       "tablero_html": "N71.html",
       "manual_kpis": {
-        "total": 156,
-        "disponibles": 26,
-        "adjudicados": 72,
+        "total": 146,
+        "disponibles": 33,
+        "reservados": 25,
+        "adjudicados": 55,
         "entregados": 0,
-        "no_disponible": 35
+        "escriturados": 0,
+        "no_disponible": 33
       }
     },
     {
