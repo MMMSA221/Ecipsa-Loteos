@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- ╔══════════════════════════════════════════════════════════════╗
+     ║  N80 · Los Nogales II — Tablero de Stock y Obra             ║
+     ║  Base: TEMPLATE CORE v2.0 (Tableros ECIPSA · Loteos Natania)║
+     ║  Plano reconstruido desde PDF (sin DXF), dic-2026.          ║
+     ║  Stock CRM 17-12-2026 cruzado: 110/110 (B-13 y B-14 sin fila)  ║
+     ║  Satélite: PENDIENTE de georreferencia (patrón §10.1 incl.) ║
+     ╚══════════════════════════════════════════════════════════════╝ -->
+<title>N80 · Los Nogales II — Tablero de Stock y Obra</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --bg:       #363b48;
+  --surface:  #3f4453;
+  --surface2: #474d5f;
+  --surface3: #50566a;
+  --border:   #585f75;
+  --border2:  #626a82;
+  --accent:   #5a9cf8;
+  --text:     #eaecf4;
+  --text2:    #b8bfd4;
+  --text3:    #8b93ab;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+
+header { padding:8px 18px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:14px; flex-shrink:0; }
+.logo { background:linear-gradient(135deg,#4f8ef7,#9b8fef); color:#fff; font-family:'DM Mono',monospace; font-size:11px; font-weight:500; padding:4px 10px; border-radius:6px; letter-spacing:.05em; flex-shrink:0; }
+.header-titles { display:flex; flex-direction:column; gap:1px; }
+.header-main { font-size:13px; font-weight:600; color:var(--text); line-height:1.2; }
+.header-sub  { font-size:10px; font-weight:400; color:var(--text3); letter-spacing:.03em; }
+.pend-badge { margin-left:auto; font-size:10px; color:#f5a623; border:1px solid #f5a62355; background:#f5a62314; padding:4px 10px; border-radius:20px; }
+
+.kpi-bar { display:flex; align-items:stretch; background:transparent; border-bottom:1px solid var(--border); flex-shrink:0; }
+.kpi-bar-spacer { flex:1; }
+.kpi-group { display:flex; gap:1px; background:var(--border); }
+.kpi { padding:9px 20px; background:var(--surface); display:flex; flex-direction:column; gap:2px; min-width:160px; }
+.kpi-label { font-size:9px; text-transform:uppercase; letter-spacing:.09em; color:var(--text3); font-weight:600; }
+.kpi-top   { display:flex; align-items:baseline; gap:8px; }
+.kpi-q     { font-family:'DM Mono',monospace; font-size:21px; font-weight:500; line-height:1; }
+.kpi-usd   { font-family:'DM Mono',monospace; font-size:11px; color:var(--text2); }
+.kpi-sub   { font-size:9px; color:var(--text3); }
+
+.main { display:flex; flex:1; overflow:hidden; }
+
+.sidebar { width:210px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; flex-shrink:0; }
+.sb-scroll { overflow-y:auto; padding:13px 11px; flex:1; }
+.sec-lbl { font-size:9px; text-transform:uppercase; letter-spacing:.09em; color:var(--text3); font-weight:600; margin-bottom:6px; margin-top:13px; }
+.sec-lbl:first-child { margin-top:0; }
+.sec-lbl span { font-weight:400; text-transform:none; letter-spacing:0; font-size:8px; }
+
+.mode-tabs { display:flex; background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:3px; gap:2px; margin-bottom:12px; }
+.mode-tab { flex:1; padding:5px 3px; text-align:center; font-size:9.5px; font-weight:500; color:var(--text3); cursor:pointer; border-radius:5px; transition:all .15s; line-height:1.3; border:1px solid transparent; }
+.mode-tab.active { background:var(--surface3); color:var(--text); border-color:var(--border2); }
+
+.legend { display:flex; flex-direction:column; gap:3px; }
+.leg-item { display:flex; align-items:center; gap:7px; padding:4px 6px; border-radius:5px; cursor:pointer; font-size:11px; color:var(--text2); transition:background .1s; border:1px solid transparent; user-select:none; }
+.leg-item:hover { background:var(--surface2); }
+.leg-item.on { background:var(--surface3); border-color:var(--border2); color:var(--text); }
+.leg-dot { width:9px; height:9px; border-radius:2px; flex-shrink:0; }
+.leg-count { margin-left:auto; font-family:'DM Mono',monospace; font-size:10px; color:var(--text3); }
+
+.flt { margin-bottom:7px; }
+.flt-lbl { font-size:9px; color:var(--text3); text-transform:uppercase; letter-spacing:.07em; margin-bottom:3px; }
+select.flt-drop { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:6px 8px; border-radius:6px; font-family:'DM Sans',sans-serif; font-size:11px; cursor:pointer; outline:none; transition:border-color .15s; appearance:none; }
+select.flt-drop:hover, select.flt-drop:focus { border-color:var(--accent); }
+select.flt-drop option { background:var(--surface2); }
+select.flt-multi { width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:6px; font-family:'DM Sans',sans-serif; font-size:11px; cursor:pointer; outline:none; transition:border-color .15s; }
+select.flt-multi option { padding:4px 8px; background:var(--surface2); }
+select.flt-multi:hover, select.flt-multi:focus { border-color:var(--accent); }
+select.flt-multi option:checked { background:var(--surface3); }
+.reset-btn { width:100%; margin-top:6px; padding:7px; background:transparent; border:1px solid var(--border); color:var(--text2); border-radius:6px; font-family:'DM Sans',sans-serif; font-size:11px; cursor:pointer; transition:all .15s; }
+.reset-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+.infra-bar-top { display:flex; align-items:center; gap:1px; background:var(--border); flex-shrink:0; border-bottom:1px solid var(--border); }
+.infra-bar-label { padding:6px 14px; background:var(--surface); display:flex; flex-direction:column; gap:1px; min-width:110px; }
+.infra-bar-label-title { font-size:9px; text-transform:uppercase; letter-spacing:.09em; color:var(--text3); font-weight:600; }
+.infra-bar-label-date  { font-size:8px; color:var(--text3); font-style:italic; }
+.infra-chip-group { display:flex; gap:1px; flex:1; background:var(--border); }
+.infra-chip { padding:5px 10px; background:var(--surface); display:flex; flex-direction:column; align-items:center; gap:2px; flex:1; min-width:0; }
+.infra-chip-top { display:flex; align-items:center; gap:4px; width:100%; }
+.infra-chip-icon { font-size:11px; flex-shrink:0; }
+.infra-chip-name { font-size:8.5px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; }
+.infra-chip-pct  { font-family:'DM Mono',monospace; font-size:10px; font-weight:500; flex-shrink:0; }
+.infra-chip-track { width:100%; height:4px; background:var(--surface2); border-radius:2px; overflow:hidden; }
+.infra-chip-fill  { height:100%; border-radius:2px; transition:width .4s ease; }
+
+.map-wrap { flex:1; position:relative; overflow:hidden; background:#272b35; cursor:grab; }
+.map-wrap:active { cursor:grabbing; }
+#map-svg { position:absolute; top:0; left:0; transform-origin:0 0; user-select:none; }
+
+.lot-poly { stroke:#272b35; stroke-width:0.5; cursor:pointer; }
+.lot-poly.dimmed { opacity:.07 !important; pointer-events:none; }
+.lot-poly.sel { stroke:#fff !important; stroke-width:1.8 !important; filter:brightness(1.3); }
+.lot-poly:not(.dimmed):not(.sel):hover { filter:brightness(1.4); stroke:rgba(255,255,255,.6) !important; stroke-width:0.9 !important; }
+.mzn-poly { fill:none; stroke:rgba(255,255,255,.45); stroke-width:1.4; pointer-events:none; }
+.mzn-lbl  { font-family:'DM Sans',sans-serif; font-size:14px; font-weight:700; fill:rgba(255,255,255,.85); pointer-events:none; text-anchor:middle; dominant-baseline:middle; }
+.mzn-badge { fill:rgba(20,23,30,.35); rx:6; ry:6; pointer-events:none; }
+.lot-lbl  { font-family:'DM Mono',monospace; font-size:5px; fill:rgba(255,255,255,.8); pointer-events:none; text-anchor:middle; dominant-baseline:middle; }
+/* Áreas no comercializables (espacios comunes, E.V., lagunas) */
+.area-poly { stroke:#272b35; stroke-width:0.5; pointer-events:none; }
+.area-lbl  { font-family:'DM Sans',sans-serif; font-size:6px; font-weight:500; fill:rgba(255,255,255,.55); pointer-events:none; text-anchor:middle; dominant-baseline:middle; }
+
+.zoom-ctrls { position:absolute; bottom:15px; right:15px; display:flex; flex-direction:column; gap:4px; z-index:10; }
+.zoom-btn   { width:34px; height:34px; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:7px; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .15s; }
+.zoom-btn:hover { background:var(--surface2); }
+.fit-btn { position:absolute; bottom:15px; right:57px; height:34px; padding:0 11px; background:var(--surface); border:1px solid var(--border); color:var(--text2); border-radius:7px; font-size:10px; cursor:pointer; font-family:'DM Sans',sans-serif; display:flex; align-items:center; z-index:10; transition:background .15s; white-space:nowrap; }
+.fit-btn:hover { background:var(--surface2); }
+.expand-btn { position:absolute; top:56px; left:14px; height:34px; padding:0 13px; background:rgba(39,43,53,.92); border:1px solid rgba(255,255,255,.15); color:#eee; border-radius:8px; font-size:11px; cursor:pointer; font-family:'DM Sans',sans-serif; display:flex; align-items:center; z-index:20; transition:all .15s; white-space:nowrap; gap:5px; backdrop-filter:blur(6px); }
+.expand-btn:hover { border-color:var(--accent); color:var(--accent); }
+.compass { position:absolute; top:14px; right:14px; width:44px; height:44px; z-index:10; pointer-events:none; }
+body.no-north .compass { display:none; }
+
+body.map-expanded .sidebar,
+body.map-expanded .detail,
+body.map-expanded header,
+body.map-expanded .kpi-bar { display:none !important; }
+body.map-expanded .main { position:fixed; inset:0; z-index:100; }
+body.map-expanded .map-wrap { width:100vw !important; height:100vh !important; }
+body.map-expanded .expand-btn .expand-lbl { display:none; }
+body.map-expanded .expand-btn .close-lbl { display:inline; }
+.expand-btn .close-lbl { display:none; }
+
+.detail { width:0; min-width:0; overflow:hidden; background:var(--surface); border-left:0px solid var(--border); display:flex; flex-direction:column; flex-shrink:0; transition:width .22s cubic-bezier(.4,0,.2,1), border-left-width .22s; }
+.detail.open { width:268px; border-left-width:1px; overflow:visible; }
+.det-hdr, .det-body { min-width:268px; }
+.det-hdr { padding:13px 15px 11px; border-bottom:1px solid var(--border); }
+.det-pre  { font-size:9px; text-transform:uppercase; letter-spacing:.08em; color:var(--text3); margin-bottom:3px; }
+.det-name { font-size:13px; font-weight:500; color:var(--text); line-height:1.3; }
+.det-badge { display:inline-flex; align-items:center; gap:5px; margin-top:7px; padding:3px 9px; border-radius:20px; font-size:10px; font-weight:500; }
+.det-body  { padding:11px 15px; overflow-y:auto; flex:1; }
+.det-grp   { margin-bottom:13px; }
+.det-grp-ttl { font-size:9px; text-transform:uppercase; letter-spacing:.07em; color:var(--text3); margin-bottom:6px; padding-bottom:3px; border-bottom:1px solid var(--border); }
+.det-row   { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; gap:8px; }
+.det-k     { font-size:11px; color:var(--text2); flex-shrink:0; }
+.det-v     { font-size:11px; color:var(--text); text-align:right; font-weight:500; }
+.det-v.mono { font-family:'DM Mono',monospace; color:var(--accent); font-size:12px; }
+.det-empty { padding:40px 15px; text-align:center; color:var(--text3); font-size:12px; line-height:1.8; }
+.det-note  { font-size:10px; color:#f5a623; background:#f5a62312; border:1px solid #f5a62340; border-radius:6px; padding:6px 8px; line-height:1.4; margin-bottom:12px; }
+
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+
+.sat-toggle { position:absolute; top:14px; left:14px; z-index:20; background:rgba(39,43,53,.92); border:1px solid rgba(255,255,255,.15); color:#eee; padding:7px 16px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer; backdrop-filter:blur(6px); transition:all .15s; display:flex; align-items:center; gap:6px; }
+.sat-toggle:hover { border-color:#5a9cf8; color:#5a9cf8; }
+.sat-toggle.active { background:#5a9cf8; color:#fff; border-color:#5a9cf8; }
+.sat-toggle.pending { opacity:.55; cursor:not-allowed; }
+.sat-toggle.pending:hover { border-color:rgba(255,255,255,.15); color:#eee; }
+#sat-map { position:absolute; inset:0; z-index:5; display:none; overflow:hidden; }
+#sat-map .leaflet-popup-content-wrapper { background:#272b35; color:#eee; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.4); }
+#sat-map .leaflet-popup-content { font-size:12px; line-height:1.6; font-family:'DM Sans',sans-serif; }
+#sat-map .leaflet-popup-tip { background:#272b35; }
+.leaflet-tooltip.sat-tip { background:rgba(39,43,53,.88); color:#fff; border:1px solid rgba(255,255,255,.15); font-size:10px; padding:2px 6px; border-radius:4px; white-space:nowrap; }
+
+.georef-bar { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); z-index:30; background:rgba(30,33,42,.95); border:1px solid rgba(90,156,248,.5); border-radius:10px; padding:8px 16px; display:none; align-items:center; gap:12px; backdrop-filter:blur(8px); font-size:11px; color:var(--text); box-shadow:0 4px 20px rgba(0,0,0,.4); }
+.georef-bar.active { display:flex; }
+.georef-bar label { color:var(--text3); font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+.georef-bar input[type=range] { width:80px; accent-color:var(--accent); }
+.georef-bar .gr-val { font-family:'DM Mono',monospace; font-size:10px; min-width:38px; text-align:right; }
+.georef-btn { padding:5px 14px; border-radius:6px; font-size:11px; font-weight:600; cursor:pointer; font-family:'DM Sans',sans-serif; border:none; transition:all .15s; }
+.georef-btn.edit  { background:transparent; border:1px solid var(--border); color:var(--text2); }
+.georef-btn.edit:hover { border-color:var(--accent); color:var(--accent); }
+.georef-btn.save  { background:#22d3a0; color:#1a1d26; }
+.georef-btn.save:hover { background:#1ab88a; }
+.georef-btn.cancel { background:transparent; border:1px solid var(--border); color:var(--text3); }
+.georef-btn.cancel:hover { border-color:#e85555; color:#e85555; }
+.georef-pivot-info { display:flex; flex-direction:column; gap:2px; align-items:center; }
+.georef-pivot-info label { color:var(--text3); font-size:9px; text-transform:uppercase; letter-spacing:.06em; }
+.pivot-marker { width:20px; height:20px; position:relative; }
+.pivot-marker::before, .pivot-marker::after { content:''; position:absolute; background:#ff4466; }
+.pivot-marker::before { width:20px; height:2px; top:9px; left:0; }
+.pivot-marker::after  { width:2px; height:20px; top:0; left:9px; }
+.pivot-ring { width:16px; height:16px; border:2px solid #ff4466; border-radius:50%; position:absolute; top:2px; left:2px; background:rgba(255,68,102,0.15); }
+#georef-edit-btn { position:absolute; top:56px; right:14px; z-index:20; display:none; }
+body.sat-on #georef-edit-btn { display:block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" id="hdr-code">—</div>
+  <div class="header-titles">
+    <div class="header-main" id="hdr-title">—</div>
+    <div class="header-sub" id="hdr-sub">—</div>
+  </div>
+  <div class="pend-badge" id="pend-badge" style="display:none">Stock CRM pendiente de cruce</div>
+</header>
+
+<div class="kpi-bar">
+  <div class="kpi-bar-spacer"></div>
+  <div class="kpi-group">
+    <div class="kpi">
+      <div class="kpi-label">Total Stock</div>
+      <div class="kpi-top">
+        <div class="kpi-q" id="kpi-total-q" style="color:#5a9cf8">—</div>
+        <div class="kpi-usd" id="kpi-total-usd">ARS —</div>
+      </div>
+      <div class="kpi-sub">unidades visibles</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Disponibles</div>
+      <div class="kpi-top">
+        <div class="kpi-q" id="kpi-disp-q" style="color:#22d3a0">—</div>
+        <div class="kpi-usd" id="kpi-disp-usd">ARS —</div>
+      </div>
+      <div class="kpi-sub">para la venta</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Adjudicados</div>
+      <div class="kpi-top">
+        <div class="kpi-q" id="kpi-adj-q" style="color:#f5a623">—</div>
+        <div class="kpi-usd" id="kpi-adj-usd">ARS —</div>
+      </div>
+      <div class="kpi-sub">adj. + reservados</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Entregados</div>
+      <div class="kpi-top">
+        <div class="kpi-q" id="kpi-ent-q" style="color:#7dd3fc">—</div>
+        <div class="kpi-usd" id="kpi-ent-usd">ARS —</div>
+      </div>
+      <div class="kpi-sub">entregados + escrit.</div>
+    </div>
+  </div>
+</div>
+
+<div class="infra-bar-top" id="infra-bar-top"></div>
+
+<div class="main">
+
+<div class="sidebar">
+<div class="sb-scroll">
+  <div class="sec-lbl">Vista de color</div>
+  <div class="mode-tabs">
+    <div class="mode-tab active" data-mode="estado">Por Estado</div>
+    <div class="mode-tab" data-mode="tipo">Por Tipo Producto</div>
+    <div class="mode-tab" data-mode="estilo">Por Estilo Casa</div>
+  </div>
+
+  <div class="sec-lbl">Leyenda <span>(Ctrl+clic = múltiple)</span></div>
+  <div class="legend" id="legend"></div>
+
+  <div class="sec-lbl">Tipo de Inmueble <span>(Ctrl+clic)</span></div>
+  <select id="f-tipo" class="flt-multi" multiple size="4">
+    <option value="Casa">Casa</option>
+    <option value="Casa Futura">Casa Futura</option>
+    <option value="Lote">Lote</option>
+    <option value="Macrolote">Macrolote</option>
+  </select>
+
+  <div class="sec-lbl">Filtros</div>
+  <div class="flt"><div class="flt-lbl">Negocio Comercial</div><select id="f-negocio" class="flt-drop"><option value="">Todos</option></select></div>
+  <div class="flt"><div class="flt-lbl">Etapa</div><select id="f-etapa" class="flt-drop"><option value="">Todas</option></select></div>
+  <div class="flt"><div class="flt-lbl">Avance de Obra</div><select id="f-avance" class="flt-drop"><option value="">Todos</option></select></div>
+  <div class="flt">
+    <div class="flt-lbl">Manzana</div>
+    <select id="f-manzana" class="flt-drop">
+      <option value="">Todas</option>
+      <option>A</option><option>B</option><option>C</option><option>D</option>
+    </select>
+  </div>
+  <div class="flt">
+    <div class="flt-lbl">Microbarrio</div>
+    <select id="f-micro" class="flt-drop">
+      <option value="">Todos</option>
+      <option value="__none">Sin microbarrio (lotes)</option>
+      <option value="MB1">MB1 · Mza C · Macrolote 15</option>
+      <option value="MB2">MB2 · Mza D · Macrolote 7</option>
+      <option value="MB3">MB3 · Mza D · Macrolote 8</option>
+      <option value="MB4">MB4 · Mza D · Macrolote 9</option>
+    </select>
+  </div>
+
+  <button class="reset-btn" id="reset-btn">↺ Limpiar todo</button>
+</div>
+</div>
+
+<div class="map-wrap" id="map-wrap">
+  <div id="sat-map"></div>
+  <button id="sat-toggle" class="sat-toggle" onclick="toggleSat()">🛰️ Satélite</button>
+  <svg id="map-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+
+  <svg class="compass" viewBox="0 0 44 44" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="22" cy="22" r="20" fill="rgba(40,44,56,0.75)" stroke="#585f75" stroke-width="1"/>
+    <polygon points="22,5 18,22 22,19 26,22" fill="#e05555"/>
+    <polygon points="22,39 26,22 22,25 18,22" fill="#8b93ab"/>
+    <circle cx="22" cy="22" r="2.5" fill="#eaecf4"/>
+    <text x="22" y="4" text-anchor="middle" dominant-baseline="auto" font-family="DM Sans,sans-serif" font-size="7" font-weight="700" fill="#e05555">N</text>
+  </svg>
+
+  <div class="zoom-ctrls">
+    <button class="zoom-btn" id="zin">+</button>
+    <button class="zoom-btn" id="zout">−</button>
+  </div>
+  <button class="fit-btn" id="fit-btn">⊡ Ajustar</button>
+  <button class="expand-btn" id="expand-btn">
+    <span class="expand-lbl">⛶ Ampliar mapa</span>
+    <span class="close-lbl">✕ Cerrar</span>
+  </button>
+
+  <button id="georef-edit-btn" class="georef-btn edit">📐 Editar posición</button>
+  <div id="georef-bar" class="georef-bar">
+    <div style="display:flex;flex-direction:column;gap:2px"><label>Desplaz. X</label><input type="range" id="gr-dx" min="-500" max="500" value="0" step="1"><span class="gr-val" id="gr-dx-v">0</span></div>
+    <div style="display:flex;flex-direction:column;gap:2px"><label>Desplaz. Y</label><input type="range" id="gr-dy" min="-500" max="500" value="0" step="1"><span class="gr-val" id="gr-dy-v">0</span></div>
+    <div style="display:flex;flex-direction:column;gap:2px"><label>Escala</label><input type="range" id="gr-sc" min="0.80" max="1.20" value="1.00" step="0.001"><span class="gr-val" id="gr-sc-v">1.000</span></div>
+    <div style="display:flex;flex-direction:column;gap:2px"><label>Rotación °</label><input type="range" id="gr-rot" min="-10" max="10" value="0" step="0.05"><span class="gr-val" id="gr-rot-v">0.00</span></div>
+    <div class="georef-pivot-info"><label>Pivote</label><span class="gr-val" id="gr-pivot-v" style="font-size:8px">centro</span></div>
+    <button class="georef-btn save" id="gr-save">✓ Grabar</button>
+    <button class="georef-btn cancel" id="gr-cancel">✕ Cancelar</button>
+  </div>
+</div>
+
+<div class="detail" id="detail-panel">
+  <div class="det-hdr">
+    <div class="det-pre">Producto seleccionado</div>
+    <div class="det-name" id="det-name">—</div>
+    <div class="det-badge" id="det-badge" style="display:none"></div>
+  </div>
+  <div class="det-body" id="det-body">
+    <div class="det-empty">Hacé clic en un lote<br>para ver sus detalles</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ╔══════════════════════════════════════════════════════════════╗
+   ║  ── CONFIG: DATOS DEL EMPRENDIMIENTO ──                     ║
+   ╚══════════════════════════════════════════════════════════════╝ */
+const CFG = {
+  codigo:    'N80',
+  nombre:    'Los Nogales II',
+  provincia: 'Tafí Viejo, Tucumán',
+  hasMacrolotes: true,
+  fechaHTML: 'CRM 17-12-2026',
+  moneda: 'ARS',          // Costo de Producto viene en pesos
+  invertY: true,           // coordenadas en metros con Y hacia arriba
+  satPendiente: true,      // sin georreferencia todavía → satélite deshabilitado
+  sinNorte: true,          // los PDFs no traen norte → se oculta la brújula
+  stockPendiente: false,   // cruzado con CRM 17-12-2026 (110/110)
+};
+
+// Plano reconstruido desde los PDFs de designación (raster 300 dpi).
+// Unidades en metros (escala calibrada contra las superficies de las tablas: error medio <1 %).
+const RAW_DATA = {"bbox":{"minx":18.95,"miny":23.1,"maxx":470.64,"maxy":197.74},"manzanas":[{"label":"A","pts":[[35.01,135.33],[32.86,123.24],[79.7,114.89],[82.88,110.39],[79.23,89.87],[20.32,100.37],[26.81,136.79],[29.04,136.39],[36.66,179.14],[92.34,169.22],[86.49,136.44],[82.51,133.71],[64.46,136.93],[64.36,136.37],[58.16,138.34],[54.56,143.26],[47.91,145.79],[43.94,145.34],[44.14,146.49],[37.35,141.66],[35.08,138.25],[34.57,135.41]]},{"label":"B","pts":[[105.08,110.86],[121.11,108.2],[120.99,107.48],[299.01,77.81],[303.55,72.2],[305.79,50.6],[239.14,61.69],[239.36,62.99],[97.09,86.65],[100.6,107.74]]},{"label":"C","pts":[[311.19,152.27],[309.75,165.39],[313.89,163.89],[361.84,155.86],[350.74,90.8],[457.74,72.54],[457.59,71.64],[461.08,71.92],[463.32,49.93],[459.32,45.79],[454.2,46.66],[454.2,48.25],[322.56,70.71],[319.98,73.48],[316.24,107.06],[317.1,106.91],[312.09,153.17]]},{"label":"D","pts":[[105.58,135.09],[115.03,188.63],[116.05,189.65],[117.04,195.45],[167.97,186.73],[167.83,185.93],[294.41,164.76],[301.51,111.26],[302.43,109.79],[303.5,101.7]]}],"areas":[{"pts":[[127.22,131.37],[136.59,185.96],[140.39,185.31],[142.57,190.36],[142.57,184.93],[145.78,184.38],[138.02,129.62]],"label":"MB4","kind":"comun","m2":513.27},{"pts":[[179.59,122.68],[187.44,176.73],[198.86,174.81],[189.93,120.93]],"label":"MB3","kind":"comun","m2":513.0},{"pts":[[231.08,113.96],[238.96,168.06],[249.67,166.26],[240.81,112.31]],"label":"MB2","kind":"comun","m2":513.0},{"pts":[[313.34,141.54],[314.85,127.62],[317.35,129.93],[339.22,127.49],[346.09,124.06],[351.31,123.19],[353.44,135.87],[339.59,136.3]],"label":"MB1","kind":"comun","m2":442.7},{"pts":[[104.08,135.35],[108.31,129.0],[121.19,126.78],[127.31,131.36]],"label":"E.V. 1","kind":"ev","m2":null},{"pts":[[136.71,129.95],[143.26,122.8],[172.81,117.74],[179.43,122.71]],"label":"E.V. 2","kind":"ev","m2":null},{"pts":[[188.61,121.16],[194.99,113.95],[224.23,108.86],[231.92,113.82]],"label":"E.V. 3","kind":"ev","m2":null},{"pts":[[241.75,110.64],[245.64,105.17],[299.1,95.74],[303.78,99.71]],"label":"E.V. 4","kind":"ev","m2":null},{"pts":[[243.36,87.06],[239.14,61.69],[305.79,50.6],[303.55,72.2],[299.01,77.81]],"label":"Laguna Laminación 1","kind":"laguna","m2":null},{"pts":[[323.13,47.37],[466.84,22.66],[461.1,27.21],[329.79,49.8]],"label":"Laguna Laminación 2","kind":"laguna","m2":null},{"pts":[[309.75,165.39],[311.19,152.27],[314.1,155.19],[315.07,160.87],[313.81,164.09]],"label":"","kind":"comun","m2":null},{"pts":[[461.08,71.92],[457.59,71.64],[454.2,51.78],[454.2,46.66],[459.32,45.79],[463.32,49.93]],"label":"","kind":"comun","m2":null}],"lots":[{"pts":[[49.55,176.84],[36.66,179.14],[29.04,136.39],[35.01,135.33],[35.08,138.25],[37.35,141.66],[44.06,145.99],[44.54,148.7],[46.37,158.99],[47.18,163.52],[48.28,169.73],[48.64,171.7]],"manzana":"A","lote":"5","microbarrio":"","macrolote":"","nombre":"Lote 5 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":60254121.41,"m2_terreno":481.67,"m2_plano":481.67,"m2_calc":491.2,"m2_construido":0,"dormitorios":""},{"pts":[[49.55,176.84],[43.94,145.34],[47.91,145.79],[54.49,142.89],[60.21,174.95]],"manzana":"A","lote":"4","microbarrio":"","macrolote":"","nombre":"Lote 4 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":54557740.68,"m2_terreno":340.26,"m2_plano":340.26,"m2_calc":345.0,"m2_construido":0,"dormitorios":""},{"pts":[[60.21,174.95],[54.56,143.26],[58.16,138.34],[64.46,136.93],[70.9,173.04]],"manzana":"A","lote":"3","microbarrio":"","macrolote":"","nombre":"Lote 3 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":56501150.29,"m2_terreno":388.6,"m2_plano":388.6,"m2_calc":394.3,"m2_construido":0,"dormitorios":""},{"pts":[[70.9,173.04],[64.29,136.39],[75.22,135.01],[81.66,171.12]],"manzana":"A","lote":"2","microbarrio":"","macrolote":"","nombre":"Lote 2 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":56978260.35,"m2_terreno":400.39,"m2_plano":400.39,"m2_calc":403.6,"m2_construido":0,"dormitorios":""},{"pts":[[92.34,169.22],[81.66,171.12],[75.22,135.01],[82.51,133.71],[86.49,136.44]],"manzana":"A","lote":"1","microbarrio":"","macrolote":"","nombre":"Lote 1 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":56617312.75,"m2_terreno":391.5,"m2_plano":391.5,"m2_calc":396.1,"m2_construido":0,"dormitorios":""},{"pts":[[26.81,136.79],[20.32,100.37],[28.52,98.91],[35.01,135.33]],"manzana":"A","lote":"6","microbarrio":"","macrolote":"","nombre":"Lote 6 - Mza A - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":0,"m2_terreno":307.94,"m2_plano":null,"m2_calc":306.5,"m2_construido":0,"dormitorios":""},{"pts":[[32.86,123.24],[28.52,98.91],[38.49,97.13],[42.83,121.46]],"manzana":"A","lote":"7","microbarrio":"","macrolote":"","nombre":"Lote 7 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":50057953.6,"m2_terreno":250.1,"m2_plano":250.1,"m2_calc":250.3,"m2_construido":0,"dormitorios":""},{"pts":[[42.83,121.46],[38.49,97.13],[48.46,95.35],[52.8,119.68]],"manzana":"A","lote":"8","microbarrio":"","macrolote":"","nombre":"Lote 8 - Mza A - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":50057953.6,"m2_terreno":250.08,"m2_plano":250.08,"m2_calc":250.4,"m2_construido":0,"dormitorios":""},{"pts":[[52.8,119.68],[48.46,95.35],[58.43,93.57],[62.77,117.9]],"manzana":"A","lote":"9","microbarrio":"","macrolote":"","nombre":"Lote 9 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":50057953.6,"m2_terreno":250.05,"m2_plano":250.05,"m2_calc":249.4,"m2_construido":0,"dormitorios":""},{"pts":[[62.77,117.9],[58.43,93.57],[68.39,91.8],[72.73,116.13]],"manzana":"A","lote":"10","microbarrio":"","macrolote":"","nombre":"Lote 10 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":50057953.61,"m2_terreno":250.03,"m2_plano":250.03,"m2_calc":247.5,"m2_construido":0,"dormitorios":""},{"pts":[[73.3,116.03],[68.97,91.7],[79.23,89.87],[82.88,110.39],[79.7,114.89]],"manzana":"A","lote":"11","microbarrio":"","macrolote":"","nombre":"Lote 11 - Mza A - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":50057953.61,"m2_terreno":250.02,"m2_plano":250.02,"m2_calc":250.0,"m2_construido":0,"dormitorios":""},{"pts":[[105.08,110.86],[100.6,107.74],[97.09,86.65],[107.19,84.97],[111.32,109.83]],"manzana":"B","lote":"1","microbarrio":"","macrolote":"","nombre":"Lote 1 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134776858.4,"m2_terreno":250.23,"m2_plano":250.23,"m2_calc":251.2,"m2_construido":0,"dormitorios":"2"},{"pts":[[111.32,109.83],[107.19,84.97],[116.97,83.34],[121.11,108.2]],"manzana":"B","lote":"2","microbarrio":"","macrolote":"","nombre":"Lote 2 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":248.9,"m2_construido":0,"dormitorios":"2"},{"pts":[[121.77,107.35],[117.75,83.21],[127.83,81.54],[131.84,105.68]],"manzana":"B","lote":"3","microbarrio":"","macrolote":"","nombre":"Lote 3 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":248.3,"m2_construido":0,"dormitorios":"2"},{"pts":[[131.84,105.68],[127.83,81.54],[137.91,79.86],[141.93,104.0]],"manzana":"B","lote":"4","microbarrio":"","macrolote":"","nombre":"Lote 4 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":247.3,"m2_construido":0,"dormitorios":"2"},{"pts":[[141.93,104.0],[137.91,79.86],[148.0,78.19],[152.01,102.32]],"manzana":"B","lote":"5","microbarrio":"","macrolote":"","nombre":"Lote 5 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":247.0,"m2_construido":0,"dormitorios":"2"},{"pts":[[152.01,102.32],[148.0,78.19],[158.08,76.51],[162.1,100.65]],"manzana":"B","lote":"6","microbarrio":"","macrolote":"","nombre":"Lote 6 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":250.1,"m2_construido":0,"dormitorios":"2"},{"pts":[[162.1,100.65],[158.08,76.51],[168.17,74.83],[172.18,98.97]],"manzana":"B","lote":"7","microbarrio":"","macrolote":"","nombre":"Lote 7 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":248.5,"m2_construido":0,"dormitorios":"2"},{"pts":[[172.18,98.97],[168.17,74.83],[178.25,73.16],[182.27,97.29]],"manzana":"B","lote":"8","microbarrio":"","macrolote":"","nombre":"Lote 8 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":247.2,"m2_construido":0,"dormitorios":"2"},{"pts":[[182.27,97.29],[178.25,73.16],[188.33,71.48],[192.35,95.62]],"manzana":"B","lote":"9","microbarrio":"","macrolote":"","nombre":"Lote 9 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":249.1,"m2_construido":0,"dormitorios":"2"},{"pts":[[192.35,95.62],[188.33,71.48],[198.41,69.8],[202.42,93.94]],"manzana":"B","lote":"10","microbarrio":"","macrolote":"","nombre":"Lote 10 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":248.5,"m2_construido":0,"dormitorios":"2"},{"pts":[[202.93,93.78],[198.92,69.72],[209.03,68.04],[213.03,92.1]],"manzana":"B","lote":"11","microbarrio":"","macrolote":"","nombre":"Lote 11 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":249.9,"m2_construido":0,"dormitorios":"2"},{"pts":[[213.03,92.1],[209.03,68.04],[219.14,66.36],[223.14,90.42]],"manzana":"B","lote":"12","microbarrio":"","macrolote":"","nombre":"Lote 12 - Mza B - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Lote","estilo":"","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa Lotes","avance_obra":"Pozo","fecha_entrega":"2027-10-01","costo":134768843.76,"m2_terreno":250,"m2_plano":250.0,"m2_calc":249.9,"m2_construido":0,"dormitorios":"2"},{"pts":[[223.14,90.42],[219.14,66.36],[229.25,64.68],[233.25,88.74]],"manzana":"B","lote":"13","microbarrio":"","macrolote":"","nombre":"Lote 13 - Mza B - Natania 80","estado":"Sin datos","tipo_inmueble":"","estilo":"","negocio_comercial":"","etapa":"","avance_obra":"","fecha_entrega":"","costo":0,"m2_terreno":250.0,"m2_plano":250.0,"m2_calc":248.3,"m2_construido":0,"dormitorios":""},{"pts":[[233.25,88.74],[229.25,64.68],[239.36,62.99],[243.36,87.06]],"manzana":"B","lote":"14","microbarrio":"","macrolote":"","nombre":"Lote 14 - Mza B - Natania 80","estado":"Sin datos","tipo_inmueble":"","estilo":"","negocio_comercial":"","etapa":"","avance_obra":"","fecha_entrega":"","costo":0,"m2_terreno":250.0,"m2_plano":250.0,"m2_calc":248.3,"m2_construido":0,"dormitorios":""},{"pts":[[346.42,91.53],[342.3,67.34],[352.46,65.61],[356.59,89.8]],"manzana":"C","lote":"11","microbarrio":"","macrolote":"","nombre":"Lote 11 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148106915.97,"m2_terreno":253.08,"m2_plano":253.08,"m2_calc":251.3,"m2_construido":58,"dormitorios":"2"},{"pts":[[356.59,89.8],[352.46,65.61],[362.62,63.87],[366.75,88.06]],"manzana":"C","lote":"10","microbarrio":"","macrolote":"","nombre":"Lote 10 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148100571.01,"m2_terreno":252.88,"m2_plano":252.88,"m2_calc":251.9,"m2_construido":58,"dormitorios":"2"},{"pts":[[366.75,88.06],[362.62,63.87],[372.78,62.14],[376.9,86.33]],"manzana":"C","lote":"9","microbarrio":"","macrolote":"","nombre":"Lote 9 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148092890.33,"m2_terreno":252.59,"m2_plano":252.59,"m2_calc":252.3,"m2_construido":58,"dormitorios":"2"},{"pts":[[376.9,86.33],[372.78,62.14],[382.92,60.41],[387.05,84.6]],"manzana":"C","lote":"8","microbarrio":"","macrolote":"","nombre":"Lote 8 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148080534.39,"m2_terreno":252.29,"m2_plano":252.29,"m2_calc":249.6,"m2_construido":58,"dormitorios":"2"},{"pts":[[387.05,84.6],[382.92,60.41],[393.05,58.68],[397.18,82.87]],"manzana":"C","lote":"7","microbarrio":"","macrolote":"","nombre":"Lote 7 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148070850.04,"m2_terreno":252,"m2_plano":252.0,"m2_calc":250.6,"m2_construido":58,"dormitorios":"2"},{"pts":[[397.18,82.87],[393.05,58.68],[403.18,56.95],[407.3,81.14]],"manzana":"C","lote":"6","microbarrio":"","macrolote":"","nombre":"Lote 6 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148060163.84,"m2_terreno":251.71,"m2_plano":251.71,"m2_calc":250.9,"m2_construido":58,"dormitorios":"2"},{"pts":[[407.3,81.14],[403.18,56.95],[413.29,55.23],[417.42,79.42]],"manzana":"C","lote":"5","microbarrio":"","macrolote":"","nombre":"Lote 5 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148050813.42,"m2_terreno":251.41,"m2_plano":251.41,"m2_calc":249.0,"m2_construido":58,"dormitorios":"2"},{"pts":[[417.42,79.42],[413.29,55.23],[423.39,53.51],[427.52,77.69]],"manzana":"C","lote":"4","microbarrio":"","macrolote":"","nombre":"Lote 4 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148041129.05,"m2_terreno":251.12,"m2_plano":251.12,"m2_calc":250.3,"m2_construido":58,"dormitorios":"2"},{"pts":[[427.52,77.69],[423.39,53.51],[433.48,51.78],[437.61,75.97]],"manzana":"C","lote":"3","microbarrio":"","macrolote":"","nombre":"Lote 3 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148031110.74,"m2_terreno":250.83,"m2_plano":250.83,"m2_calc":249.3,"m2_construido":58,"dormitorios":"2"},{"pts":[[437.61,75.97],[433.48,51.78],[443.56,50.06],[447.68,74.25]],"manzana":"C","lote":"2","microbarrio":"","macrolote":"","nombre":"Lote 2 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148021092.45,"m2_terreno":250.53,"m2_plano":250.53,"m2_calc":248.6,"m2_construido":58,"dormitorios":"2"},{"pts":[[447.68,74.25],[443.56,50.06],[453.61,48.35],[457.74,72.54]],"manzana":"C","lote":"1","microbarrio":"","macrolote":"","nombre":"Lote 1 - Mza C - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Canje AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":148011408.04,"m2_terreno":250.24,"m2_plano":250.24,"m2_calc":247.7,"m2_construido":58,"dormitorios":"2"},{"pts":[[317.07,107.15],[317.28,96.48],[350.74,90.8],[352.46,100.88]],"manzana":"C","lote":"14","microbarrio":"","macrolote":"","nombre":"Lote 14 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":151673434.45,"m2_terreno":359.69,"m2_plano":359.69,"m2_calc":359.0,"m2_construido":58,"dormitorios":"2"},{"pts":[[317.35,96.51],[318.73,84.2],[344.44,79.91],[346.42,91.53]],"manzana":"C","lote":"13","microbarrio":"","macrolote":"","nombre":"Lote 13 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":150553721.32,"m2_terreno":326.2,"m2_plano":326.2,"m2_calc":328.1,"m2_construido":58,"dormitorios":"2"},{"pts":[[319.03,84.34],[319.98,73.48],[322.56,70.71],[342.3,67.34],[344.44,79.91]],"manzana":"C","lote":"12","microbarrio":"","macrolote":"","nombre":"Lote 12 - Mza C - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa V","avance_obra":"Pozo","fecha_entrega":"2032-12-01","costo":149875815.63,"m2_terreno":306.36,"m2_plano":306.36,"m2_calc":309.0,"m2_construido":58,"dormitorios":"2"},{"pts":[[271.36,168.66],[269.64,158.51],[295.83,154.08],[294.41,164.76]],"manzana":"D","lote":"1","microbarrio":"","macrolote":"","nombre":"Lote 1 - Mza D - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":147997382.45,"m2_terreno":257.45,"m2_plano":257.45,"m2_calc":258.1,"m2_construido":58,"dormitorios":"2"},{"pts":[[269.64,158.51],[267.94,148.45],[297.24,143.49],[295.83,154.08]],"manzana":"D","lote":"2","microbarrio":"","macrolote":"","nombre":"Lote 2 - Mza D - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":148994538.25,"m2_terreno":287.35,"m2_plano":287.35,"m2_calc":285.3,"m2_construido":58,"dormitorios":"2"},{"pts":[[267.94,148.45],[266.25,138.49],[298.63,133.0],[297.24,143.49]],"manzana":"D","lote":"3","microbarrio":"","macrolote":"","nombre":"Lote 3 - Mza D - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":149960303.36,"m2_terreno":316.22,"m2_plano":316.22,"m2_calc":315.7,"m2_construido":58,"dormitorios":"2"},{"pts":[[266.25,138.49],[264.56,128.52],[300.02,122.51],[298.63,133.0]],"manzana":"D","lote":"4","microbarrio":"","macrolote":"","nombre":"Lote 4 - Mza D - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":150925734.53,"m2_terreno":345.08,"m2_plano":345.08,"m2_calc":345.9,"m2_construido":58,"dormitorios":"2"},{"pts":[[264.56,128.52],[262.88,118.62],[301.11,111.91],[300.02,122.51]],"manzana":"D","lote":"5","microbarrio":"","macrolote":"","nombre":"Lote 5 - Mza D - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":151891165.67,"m2_terreno":373.95,"m2_plano":373.95,"m2_calc":376.9,"m2_construido":58,"dormitorios":"2"},{"pts":[[262.88,118.62],[261.23,108.86],[303.5,101.7],[302.43,109.79],[301.38,112.23]],"manzana":"D","lote":"6","microbarrio":"","macrolote":"","nombre":"Lote 6 - Mza D - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":152856930.84,"m2_terreno":405.59,"m2_plano":405.59,"m2_calc":406.7,"m2_construido":58,"dormitorios":"2"},{"pts":[[314.26,163.83],[315.06,156.42],[312.09,153.15],[313.34,141.54],[322.98,139.93],[326.63,161.75]],"manzana":"C","lote":"A","microbarrio":"MB1","macrolote":"15","nombre":"Lote A - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":155252850.06,"m2_terreno":253.84,"m2_plano":253.84,"m2_calc":309.7,"m2_construido":58,"dormitorios":"2"},{"pts":[[326.63,161.75],[322.98,139.93],[334.83,137.94],[338.49,159.77]],"manzana":"C","lote":"B","microbarrio":"MB1","macrolote":"15","nombre":"Lote B - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":155666272.33,"m2_terreno":265.68,"m2_plano":265.68,"m2_calc":278.8,"m2_construido":58,"dormitorios":"2"},{"pts":[[338.49,159.77],[334.83,137.94],[346.46,136.0],[350.12,157.82]],"manzana":"C","lote":"C","microbarrio":"MB1","macrolote":"15","nombre":"Lote C - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":155506981.19,"m2_terreno":260.68,"m2_plano":260.68,"m2_calc":271.6,"m2_construido":58,"dormitorios":"2"},{"pts":[[350.12,157.82],[346.63,137.03],[353.44,135.89],[352.35,129.37],[357.18,128.57],[361.84,155.86]],"manzana":"C","lote":"D","microbarrio":"MB1","macrolote":"15","nombre":"Lote D - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":156260024.2,"m2_terreno":282.49,"m2_plano":282.49,"m2_calc":294.2,"m2_construido":58,"dormitorios":"2"},{"pts":[[357.18,128.57],[352.35,129.37],[351.31,123.19],[344.63,124.75],[340.96,102.84],[352.46,100.88]],"manzana":"C","lote":"E","microbarrio":"MB1","macrolote":"15","nombre":"Lote E - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":155960476.72,"m2_terreno":284.73,"m2_plano":284.73,"m2_calc":292.4,"m2_construido":58,"dormitorios":"2"},{"pts":[[333.59,128.19],[329.67,104.77],[340.96,102.84],[344.56,124.32]],"manzana":"C","lote":"F","microbarrio":"MB1","macrolote":"15","nombre":"Lote F - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":155227804.3,"m2_terreno":262.19,"m2_plano":262.19,"m2_calc":275.6,"m2_construido":58,"dormitorios":"2"},{"pts":[[317.84,129.84],[314.91,127.09],[317.1,106.92],[329.67,104.77],[333.43,127.23]],"manzana":"C","lote":"G","microbarrio":"MB1","macrolote":"15","nombre":"Lote G - Mza C - Microbarrio 1 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa","estilo":"Europea","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa IV","avance_obra":"Pozo","fecha_entrega":"2031-12-01","costo":158326801.62,"m2_terreno":355.84,"m2_plano":355.84,"m2_calc":374.2,"m2_construido":58,"dormitorios":"2"},{"pts":[[210.27,117.49],[211.28,123.51],[215.24,122.93],[231.98,120.12],[231.08,113.97]],"manzana":"D","lote":"A","microbarrio":"MB2","macrolote":"7","nombre":"Lote A - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":125.2,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[211.28,123.51],[212.29,129.53],[216.25,128.95],[232.86,126.16],[231.97,120.04]],"manzana":"D","lote":"B","microbarrio":"MB2","macrolote":"7","nombre":"Lote B - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":125.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[212.29,129.53],[213.31,135.56],[217.27,134.98],[233.74,132.22],[232.85,126.08]],"manzana":"D","lote":"C","microbarrio":"MB2","macrolote":"7","nombre":"Lote C - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.1,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[214.31,141.52],[218.27,140.94],[234.61,138.2],[233.72,132.12],[213.31,135.56]],"manzana":"D","lote":"D","microbarrio":"MB2","macrolote":"7","nombre":"Lote D - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[214.31,141.52],[215.32,147.55],[219.28,146.97],[235.49,144.24],[234.59,138.1]],"manzana":"D","lote":"E","microbarrio":"MB2","macrolote":"7","nombre":"Lote E - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126,"m2_plano":126.0,"m2_calc":127.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[216.33,153.57],[220.29,152.99],[236.37,150.29],[235.47,144.15],[215.32,147.55]],"manzana":"D","lote":"F","microbarrio":"MB2","macrolote":"7","nombre":"Lote F - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126,"m2_plano":126.0,"m2_calc":127.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[217.35,159.59],[221.31,159.01],[237.25,156.34],[236.36,150.21],[216.33,153.57]],"manzana":"D","lote":"G","microbarrio":"MB2","macrolote":"7","nombre":"Lote G - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123789532.23,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[219.4,165.37],[223.36,164.79],[238.1,162.17],[237.23,156.25],[217.35,159.59]],"manzana":"D","lote":"H","microbarrio":"MB2","macrolote":"7","nombre":"Lote H - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123608868.68,"m2_terreno":121.5,"m2_plano":121.5,"m2_calc":122.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[219.4,165.18],[219.33,171.37],[223.29,170.79],[238.97,168.15],[238.08,162.03]],"manzana":"D","lote":"I","microbarrio":"MB2","macrolote":"7","nombre":"Lote I - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123458594.02,"m2_terreno":117,"m2_plano":117.0,"m2_calc":117.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[219.45,177.31],[220.48,171.17],[245.11,167.03],[246.11,172.94]],"manzana":"D","lote":"J","microbarrio":"MB2","macrolote":"7","nombre":"Lote J - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura Plus","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":124744277.2,"m2_terreno":153.03,"m2_plano":153.03,"m2_calc":153.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[246.11,172.94],[245.11,167.03],[270.37,162.79],[271.36,168.66]],"manzana":"D","lote":"K","microbarrio":"MB2","macrolote":"7","nombre":"Lote K - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura Plus","negocio_comercial":"Venta Directa AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":124675150.86,"m2_terreno":152.97,"m2_plano":152.97,"m2_calc":152.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[248.64,159.98],[249.67,166.25],[270.37,162.79],[269.3,156.52]],"manzana":"D","lote":"L","microbarrio":"MB2","macrolote":"7","nombre":"Lote L - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123455254.56,"m2_terreno":117,"m2_plano":117.0,"m2_calc":116.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[247.66,154.0],[248.64,159.99],[269.3,156.52],[268.29,150.55]],"manzana":"D","lote":"M","microbarrio":"MB2","macrolote":"7","nombre":"Lote M - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123608868.68,"m2_terreno":121.51,"m2_plano":121.51,"m2_calc":121.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[246.66,147.91],[247.67,154.05],[268.29,150.55],[267.26,144.45]],"manzana":"D","lote":"N","microbarrio":"MB2","macrolote":"7","nombre":"Lote N - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":126.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[245.68,141.95],[246.69,148.08],[267.26,144.45],[266.25,138.49]],"manzana":"D","lote":"Ñ","microbarrio":"MB2","macrolote":"7","nombre":"Lote Ñ - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":127.2,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[244.7,136.01],[245.68,141.97],[266.25,138.49],[265.25,132.57]],"manzana":"D","lote":"O","microbarrio":"MB2","macrolote":"7","nombre":"Lote O - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":128.0,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[243.73,130.07],[244.71,136.02],[265.25,132.57],[264.24,126.64]],"manzana":"D","lote":"P","microbarrio":"MB2","macrolote":"7","nombre":"Lote P - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":126.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[242.75,124.15],[243.73,130.09],[264.24,126.64],[263.24,120.71]],"manzana":"D","lote":"Q","microbarrio":"MB2","macrolote":"7","nombre":"Lote Q - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":126.1,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[241.78,118.21],[242.76,124.16],[263.24,120.71],[262.24,114.79]],"manzana":"D","lote":"R","microbarrio":"MB2","macrolote":"7","nombre":"Lote R - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":126.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[240.81,112.3],[241.78,118.23],[262.24,114.79],[261.23,108.86]],"manzana":"D","lote":"S","microbarrio":"MB2","macrolote":"7","nombre":"Lote S - Mza D - Microbarrio 2 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa I","avance_obra":"Pozo","fecha_entrega":"2028-03-01","costo":123759477.31,"m2_terreno":126.01,"m2_plano":126.01,"m2_calc":123.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[159.14,126.15],[160.15,132.22],[164.11,131.65],[180.5,128.93],[179.59,122.69]],"manzana":"D","lote":"A","microbarrio":"MB3","macrolote":"8","nombre":"Lote A - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":123.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[161.15,138.26],[165.11,137.69],[181.38,134.99],[180.48,128.85],[160.15,132.22]],"manzana":"D","lote":"B","microbarrio":"MB3","macrolote":"8","nombre":"Lote B - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.2,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[161.15,138.26],[162.15,144.28],[166.11,143.71],[182.25,141.03],[181.34,134.71]],"manzana":"D","lote":"C","microbarrio":"MB3","macrolote":"8","nombre":"Lote C - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":124.9,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[162.15,144.28],[163.16,150.37],[167.12,149.8],[183.14,147.14],[182.24,140.94]],"manzana":"D","lote":"D","microbarrio":"MB3","macrolote":"8","nombre":"Lote D - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":127.2,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[164.16,156.45],[168.12,155.88],[184.03,153.24],[183.13,147.07],[163.16,150.37]],"manzana":"D","lote":"E","microbarrio":"MB3","macrolote":"8","nombre":"Lote E - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[165.01,162.57],[168.97,162.0],[184.91,159.36],[184.01,153.16],[164.16,156.45]],"manzana":"D","lote":"F","microbarrio":"MB3","macrolote":"8","nombre":"Lote F - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[165.67,168.68],[169.63,168.11],[185.8,165.43],[184.9,159.28],[165.17,162.54]],"manzana":"D","lote":"G","microbarrio":"MB3","macrolote":"8","nombre":"Lote G - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[166.63,174.53],[170.59,173.96],[186.65,171.29],[185.78,165.34],[166.02,168.62]],"manzana":"D","lote":"H","microbarrio":"MB3","macrolote":"8","nombre":"Lote H - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123608868.68,"m2_terreno":121.5,"m2_plano":121.5,"m2_calc":121.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[166.63,174.53],[167.55,180.07],[171.51,179.5],[187.45,176.82],[186.6,170.98]],"manzana":"D","lote":"I","microbarrio":"MB3","macrolote":"8","nombre":"Lote I - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123458594.02,"m2_terreno":117,"m2_plano":117.0,"m2_calc":116.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[168.51,185.82],[167.55,180.07],[193.36,175.73],[194.33,181.54]],"manzana":"D","lote":"J","microbarrio":"MB3","macrolote":"8","nombre":"Lote J - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura Plus","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":124882863.83,"m2_terreno":153,"m2_plano":153.0,"m2_calc":152.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[194.33,181.54],[193.36,175.73],[219.33,171.37],[219.45,177.37]],"manzana":"D","lote":"K","microbarrio":"MB3","macrolote":"8","nombre":"Lote K - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura Plus","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":124811399.9,"m2_terreno":153,"m2_plano":153.0,"m2_calc":153.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[197.86,168.79],[198.86,174.81],[219.29,171.38],[218.32,165.37]],"manzana":"D","lote":"L","microbarrio":"MB3","macrolote":"8","nombre":"Lote L - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123454920.66,"m2_terreno":117,"m2_plano":117.0,"m2_calc":117.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[196.91,163.02],[197.86,168.8],[218.32,165.37],[217.35,159.59]],"manzana":"D","lote":"M","microbarrio":"MB3","macrolote":"8","nombre":"Lote M - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123608534.76,"m2_terreno":121.5,"m2_plano":121.5,"m2_calc":121.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[196.91,163.03],[217.35,159.59],[216.33,153.57],[195.91,157.0]],"manzana":"D","lote":"N","microbarrio":"MB3","macrolote":"8","nombre":"Lote N - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[194.91,150.97],[195.91,157.01],[216.33,153.57],[215.32,147.55]],"manzana":"D","lote":"Ñ","microbarrio":"MB3","macrolote":"8","nombre":"Lote Ñ - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.2,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[193.91,144.94],[194.91,150.98],[215.32,147.55],[214.31,141.52]],"manzana":"D","lote":"O","microbarrio":"MB3","macrolote":"8","nombre":"Lote O - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.9,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[192.92,138.98],[193.91,144.95],[214.31,141.52],[213.31,135.56]],"manzana":"D","lote":"P","microbarrio":"MB3","macrolote":"8","nombre":"Lote P - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.4,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[191.92,132.95],[192.92,138.99],[213.31,135.56],[212.29,129.53]],"manzana":"D","lote":"Q","microbarrio":"MB3","macrolote":"8","nombre":"Lote Q - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":127.9,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[190.92,126.92],[191.92,132.96],[212.29,129.53],[211.28,123.51]],"manzana":"D","lote":"R","microbarrio":"MB3","macrolote":"8","nombre":"Lote R - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[189.93,120.92],[190.92,126.93],[211.28,123.51],[210.27,117.49]],"manzana":"D","lote":"S","microbarrio":"MB3","macrolote":"8","nombre":"Lote S - Mza D - Microbarrio 3 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa II","avance_obra":"Pozo","fecha_entrega":"2029-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[106.63,141.21],[128.27,137.49],[127.22,131.37],[105.58,135.09]],"manzana":"D","lote":"A","microbarrio":"MB4","macrolote":"9","nombre":"Lote A - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124103105.33,"m2_terreno":136.31,"m2_plano":136.31,"m2_calc":135.3,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[107.68,147.33],[129.32,143.61],[128.27,137.49],[106.63,141.21]],"manzana":"D","lote":"B","microbarrio":"MB4","macrolote":"9","nombre":"Lote B - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124103105.33,"m2_terreno":136.3,"m2_plano":136.3,"m2_calc":136.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[108.73,153.45],[130.37,149.73],[129.32,143.61],[107.68,147.33]],"manzana":"D","lote":"C","microbarrio":"MB4","macrolote":"9","nombre":"Lote C - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124103105.33,"m2_terreno":136.29,"m2_plano":136.29,"m2_calc":136.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[108.73,153.45],[109.78,159.57],[131.42,155.85],[130.37,149.73]],"manzana":"D","lote":"D","microbarrio":"MB4","macrolote":"9","nombre":"Lote D - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124103105.33,"m2_terreno":136.29,"m2_plano":136.29,"m2_calc":136.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[109.78,159.57],[110.83,165.69],[132.47,161.97],[131.42,155.85]],"manzana":"D","lote":"E","microbarrio":"MB4","macrolote":"9","nombre":"Lote E - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124103105.33,"m2_terreno":136.28,"m2_plano":136.28,"m2_calc":135.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[110.83,165.69],[111.87,171.78],[133.52,168.06],[132.47,161.97]],"manzana":"D","lote":"F","microbarrio":"MB4","macrolote":"9","nombre":"Lote F - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124078059.55,"m2_terreno":135.67,"m2_plano":135.67,"m2_calc":134.4,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[113.19,177.9],[134.58,174.23],[133.52,168.06],[112.13,171.73]],"manzana":"D","lote":"G","microbarrio":"MB4","macrolote":"9","nombre":"Lote G - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123996911.27,"m2_terreno":133.96,"m2_plano":133.96,"m2_calc":134.4,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[114.21,183.81],[135.59,180.15],[134.58,174.23],[113.19,177.9]],"manzana":"D","lote":"H","microbarrio":"MB4","macrolote":"9","nombre":"Lote H - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123762816.72,"m2_terreno":126.94,"m2_plano":126.94,"m2_calc":126.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[114.21,183.81],[115.03,188.63],[116.02,189.49],[136.59,185.96],[135.58,180.05]],"manzana":"D","lote":"I","microbarrio":"MB4","macrolote":"9","nombre":"Lote I - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123529056.15,"m2_terreno":119.92,"m2_plano":119.92,"m2_calc":118.1,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[115.91,189.51],[140.39,185.31],[142.57,190.36],[142.57,191.08],[117.04,195.45]],"manzana":"D","lote":"J","microbarrio":"MB4","macrolote":"9","nombre":"Lote J - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura Plus","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":125003751.46,"m2_terreno":153.4,"m2_plano":153.4,"m2_calc":151.7,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[142.57,191.08],[142.57,184.93],[166.94,180.75],[167.97,186.73]],"manzana":"D","lote":"K","microbarrio":"MB4","macrolote":"9","nombre":"Lote K - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura Plus","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":124949986.51,"m2_terreno":152.99,"m2_plano":152.99,"m2_calc":153.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[144.88,178.04],[145.77,184.31],[148.42,183.93],[166.94,180.75],[165.9,174.65],[161.94,175.21]],"manzana":"D","lote":"L","microbarrio":"MB4","macrolote":"9","nombre":"Lote L - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"No Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123454920.66,"m2_terreno":116.98,"m2_plano":116.98,"m2_calc":117.2,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[144.05,172.18],[144.89,178.07],[147.36,177.72],[165.9,174.65],[165.67,168.68],[161.71,169.24]],"manzana":"D","lote":"M","microbarrio":"MB4","macrolote":"9","nombre":"Lote M - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123621892.5,"m2_terreno":121.49,"m2_plano":121.49,"m2_calc":122.4,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[143.19,166.09],[144.06,172.26],[164.88,168.7],[163.84,162.67],[159.88,163.23]],"manzana":"D","lote":"N","microbarrio":"MB4","macrolote":"9","nombre":"Lote N - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":124.8,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[142.32,159.97],[143.2,166.19],[163.84,162.67],[162.81,156.67],[158.85,157.23]],"manzana":"D","lote":"Ñ","microbarrio":"MB4","macrolote":"9","nombre":"Lote Ñ - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.6,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[141.46,153.87],[142.33,160.06],[162.81,156.67],[161.77,150.6],[157.81,151.16]],"manzana":"D","lote":"O","microbarrio":"MB4","macrolote":"9","nombre":"Lote O - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Adjudicado","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.4,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[140.6,147.83],[141.47,153.96],[161.77,150.6],[160.72,144.5],[156.76,145.06]],"manzana":"D","lote":"P","microbarrio":"MB4","macrolote":"9","nombre":"Lote P - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[139.73,141.71],[140.62,147.94],[160.72,144.5],[159.69,138.5],[155.73,139.06]],"manzana":"D","lote":"Q","microbarrio":"MB4","macrolote":"9","nombre":"Lote Q - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Reservado SAAT","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":126.5,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[138.84,135.45],[139.75,141.81],[159.69,138.5],[158.66,132.47]],"manzana":"D","lote":"R","microbarrio":"MB4","macrolote":"9","nombre":"Lote R - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":125.4,"m2_construido":53.95,"dormitorios":"2"},{"pts":[[138.02,129.62],[138.89,135.75],[158.66,132.47],[157.62,126.41],[153.66,126.97]],"manzana":"D","lote":"S","microbarrio":"MB4","macrolote":"9","nombre":"Lote S - Mza D - Microbarrio 4 - Natania 80 - Los Nogales II","estado":"Disponible","tipo_inmueble":"Casa Futura","estilo":"Futura","negocio_comercial":"Venta Planes AR","etapa":"Nogales II - Etapa III","avance_obra":"Pozo","fecha_entrega":"2030-12-01","costo":123759143.37,"m2_terreno":126,"m2_plano":126.0,"m2_calc":123.1,"m2_construido":53.95,"dormitorios":"2"}]};
+
+// Infraestructura — Base_emprendimientos.xlsx, hoja ID-Pipeline, fila "N80 - Los Nogales II"
+const INFRA = {
+  fecha: 'Base_emprendimientos',
+  servicios: [
+    { nombre: 'Gas',             icono: '🔥', tiene: true,  avance: 0 },
+    { nombre: 'Agua',            icono: '💧', tiene: true,  avance: 1 },
+    { nombre: 'Cloacas',         icono: '🚿', tiene: false, avance: 0 },
+    { nombre: 'Electricidad',    icono: '⚡', tiene: true,  avance: 0 },
+    { nombre: 'Alumbrado Púb.',  icono: '💡', tiene: true,  avance: 0 },
+    { nombre: 'Esp. Verdes',     icono: '🌳', tiene: true,  avance: 0 },
+    { nombre: 'Red Vial',        icono: '🛣️', tiene: true,  avance: 1 },
+  ]
+};
+
+// Georreferencia: PENDIENTE (valores neutros; no se usan mientras satPendiente = true)
+const _lat_base = [0, 0.000009, -32.9];
+const _lon_base = [0.0000107, 0, -68.8];
+
+/* ══════════════════════════════════════════════════
+   FIN CONFIG — A partir de acá es el CORE
+   ══════════════════════════════════════════════════ */
+
+document.getElementById('hdr-code').textContent = CFG.codigo;
+document.getElementById('hdr-title').textContent = CFG.codigo + ' ' + CFG.nombre + ' · Tablero de Stock y Obra';
+document.getElementById('hdr-sub').textContent = CFG.provincia + (CFG.fechaHTML ? '  ·  Datos: ' + CFG.fechaHTML : '');
+document.title = CFG.codigo + ' · ' + CFG.nombre + ' — Tablero de Stock y Obra';
+if (CFG.stockPendiente) document.getElementById('pend-badge').style.display = '';
+if (CFG.sinNorte) document.body.classList.add('no-north');
+
+function normalizeEstado(e) {
+  if (e === 'Escriturado')    return 'Entregado';
+  if (e === 'Reservado SAAT') return 'Adjudicado';
+  return e || 'Sin datos';
+}
+function normalizeEstilo(e) {
+  if (!e) return '';
+  const m = { 'Mediterranea': 'Mediterránea' };
+  return m[e] || e;
+}
+
+const DATA = {
+  ...RAW_DATA,
+  lots: RAW_DATA.lots.map(l => ({ ...l, estado: normalizeEstado(l.estado), estilo: normalizeEstilo(l.estilo) }))
+};
+
+const SCHEMES = {
+  estado: {
+    getKey: l => l.estado,
+    colors: { 'Disponible':'#22d3a0', 'Adjudicado':'#f5a623', 'Entregado':'#7dd3fc', 'No Disponible':'#e85555', 'Sin datos':'#474d5f' }
+  },
+  tipo: {
+    getKey: l => l.tipo_inmueble || '—',
+    colors: { 'Casa':'#4f8ef7', 'Casa Futura':'#a78bfa', 'Lote':'#34d399', 'Macrolote':'#fbbf24', '—':'#474d5f' }
+  },
+  estilo: {
+    getKey: l => l.estilo || '—',
+    colors: { 'Europea':'#4f8ef7', 'Mediterránea':'#f97316', 'Americana':'#a3e635', 'Futura':'#a78bfa', 'Futura Plus':'#c084fc', '—':'#474d5f' }
+  }
+};
+
+let colorMode = 'estado';
+let legendFilters = new Set();
+let selectedIdx = null;
+
+// ── Variables de satélite (declaradas ANTES de updateFilters para evitar TDZ) ──
+let satMap = null, satLayerGroup = null, satLabelLayer = null, satPolys = [], satActive = false;
+let georefEditing = false;
+
+const GR_KEY = 'ecipsa_georef_' + CFG.codigo;
+let grAdj = { dx: 0, dy: 0, sc: 1, rot: 0, pivotX: 0, pivotY: 0 };
+try { const saved = localStorage.getItem(GR_KEY); if (saved) grAdj = { ...grAdj, ...JSON.parse(saved) }; } catch(e) {}
+
+function getDefaultPivot() {
+  const allPts = DATA.lots.flatMap(l => l.pts);
+  return { x: allPts.reduce((s,p) => s+p[0], 0) / allPts.length, y: allPts.reduce((s,p) => s+p[1], 0) / allPts.length };
+}
+if (grAdj.pivotX === 0 && grAdj.pivotY === 0) { const dp = getDefaultPivot(); grAdj.pivotX = dp.x; grAdj.pivotY = dp.y; }
+
+function getGeorefCoeffs() {
+  const cosR = Math.cos(grAdj.rot * Math.PI / 180), sinR = Math.sin(grAdj.rot * Math.PI / 180);
+  const s = grAdj.sc, px = grAdj.pivotX, py = grAdj.pivotY;
+  const a0 = _lat_base[0] * s * cosR - _lat_base[1] * s * sinR;
+  const a1 = _lat_base[0] * s * sinR + _lat_base[1] * s * cosR;
+  const b0 = _lon_base[0] * s * cosR - _lon_base[1] * s * sinR;
+  const b1 = _lon_base[0] * s * sinR + _lon_base[1] * s * cosR;
+  const pLatOrig = _lat_base[0]*px + _lat_base[1]*py + _lat_base[2];
+  const pLonOrig = _lon_base[0]*px + _lon_base[1]*py + _lon_base[2];
+  const pLatNew = a0*px + a1*py + _lat_base[2];
+  const pLonNew = b0*px + b1*py + _lon_base[2];
+  const latOff = (pLatOrig - pLatNew) + grAdj.dy * Math.abs(_lat_base[1]) * 0.0001;
+  const lonOff = (pLonOrig - pLonNew) + grAdj.dx * Math.abs(_lon_base[0]) * 0.0001;
+  return { lat: [a0, a1, _lat_base[2] + latOff], lon: [b0, b1, _lon_base[2] + lonOff] };
+}
+function svgToLL(x, y) {
+  const c = getGeorefCoeffs();
+  return [ c.lat[0]*x + c.lat[1]*y + c.lat[2], c.lon[0]*x + c.lon[1]*y + c.lon[2] ];
+}
+
+// ── SVG del plano ──
+const svg = document.getElementById('map-svg');
+const mapWrap = document.getElementById('map-wrap');
+const W=960, PAD=28;
+const bb = DATA.bbox;
+// Plano muy apaisado: la altura del lienzo se ajusta a la proporción del loteo
+const H = Math.round((W-PAD*2) * (bb.maxy-bb.miny) / (bb.maxx-bb.minx) + PAD*2 + 40);
+const scale = Math.min((W-PAD*2)/(bb.maxx-bb.minx), (H-PAD*2)/(bb.maxy-bb.miny));
+const offYc = ((H-PAD*2) - (bb.maxy-bb.miny)*scale) / 2;
+const tx = x => PAD + (x - bb.minx) * scale;
+const ty = CFG.invertY === false
+  ? (y => PAD + offYc + (y - bb.miny) * scale)
+  : (y => H - PAD - offYc - (y - bb.miny) * scale);
+const p2s = pts => pts.map(p => `${tx(p[0])},${ty(p[1])}`).join(' ');
+const centroid = pts => {
+  let a=0, cx=0, cy=0;
+  for (let i=0;i<pts.length;i++){ const [x0,y0]=pts[i], [x1,y1]=pts[(i+1)%pts.length]; const f=x0*y1-x1*y0; a+=f; cx+=(x0+x1)*f; cy+=(y0+y1)*f; }
+  if (Math.abs(a) < 1e-9) return [pts.reduce((s,p)=>s+p[0],0)/pts.length, pts.reduce((s,p)=>s+p[1],0)/pts.length];
+  return [cx/(3*a), cy/(3*a)];
+};
+
+svg.setAttribute('width', W);
+svg.setAttribute('height', H);
+svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+const NS = 'http://www.w3.org/2000/svg';
+
+// Áreas no comercializables (debajo de todo)
+const AREA_FILL = { comun:'#4a5063', ev:'#2f5a45', laguna:'#2c4c6e' };
+const areaG = document.createElementNS(NS,'g');
+(DATA.areas || []).forEach(a => {
+  const poly = document.createElementNS(NS,'polygon');
+  poly.setAttribute('points', p2s(a.pts));
+  poly.setAttribute('class','area-poly');
+  poly.setAttribute('fill', AREA_FILL[a.kind] || '#4a5063');
+  poly.setAttribute('fill-opacity','0.85');
+  areaG.appendChild(poly);
+  if (a.label) {
+    const [cx,cy] = centroid(a.pts);
+    const t = document.createElementNS(NS,'text');
+    t.setAttribute('x', tx(cx)); t.setAttribute('y', ty(cy));
+    t.setAttribute('class','area-lbl'); t.textContent = a.label;
+    areaG.appendChild(t);
+  }
+});
+svg.appendChild(areaG);
+
+const mzG = document.createElementNS(NS,'g');
+DATA.manzanas.forEach(mz => {
+  const poly = document.createElementNS(NS,'polygon');
+  poly.setAttribute('points', p2s(mz.pts));
+  poly.setAttribute('class','mzn-poly');
+  mzG.appendChild(poly);
+});
+svg.appendChild(mzG);
+
+const lotG = document.createElementNS(NS,'g');
+const lotEls = [];
+DATA.lots.forEach((lot, i) => {
+  const poly = document.createElementNS(NS,'polygon');
+  poly.setAttribute('points', p2s(lot.pts));
+  poly.setAttribute('class','lot-poly');
+  poly.addEventListener('click', e => { e.stopPropagation(); selectLot(i); });
+  lotG.appendChild(poly);
+  lotEls.push(poly);
+  const [cxl, cyl] = centroid(lot.pts);
+  const lbl = document.createElementNS(NS,'text');
+  lbl.setAttribute('x', tx(cxl));
+  lbl.setAttribute('y', ty(cyl));
+  lbl.setAttribute('class','lot-lbl');
+  lbl.textContent = lot.lote || '';
+  lotG.appendChild(lbl);
+});
+svg.appendChild(lotG);
+
+// Badges de manzana (por encima de los lotes) — posición manual para no tapar unidades
+const MZ_BADGE_POS = { A:[78.9, 130.1], B:[168.8, 55.8], C:[394.7, 130.7], D:[190.6, 202.8] };
+const mzBadgeG = document.createElementNS(NS,'g');
+DATA.manzanas.forEach(mz => {
+  const [cxm, cym] = MZ_BADGE_POS[mz.label] || centroid(mz.pts);
+  const cx = tx(cxm), cy = ty(cym);
+  const text = 'Mza ' + (mz.label || '');
+  const bw = 14 + text.length * 8, bh = 22;
+  const rect = document.createElementNS(NS,'rect');
+  rect.setAttribute('x', cx - bw/2); rect.setAttribute('y', cy - bh/2);
+  rect.setAttribute('width', bw); rect.setAttribute('height', bh);
+  rect.setAttribute('class','mzn-badge');
+  mzBadgeG.appendChild(rect);
+  const lbl = document.createElementNS(NS,'text');
+  lbl.setAttribute('x', cx); lbl.setAttribute('y', cy);
+  lbl.setAttribute('class','mzn-lbl'); lbl.textContent = text;
+  mzBadgeG.appendChild(lbl);
+});
+svg.appendChild(mzBadgeG);
+
+function getColor(lot) {
+  const s = SCHEMES[colorMode], k = s.getKey(lot);
+  return s.colors[k] || '#474d5f';
+}
+function applyColors() {
+  DATA.lots.forEach((lot, i) => {
+    lotEls[i].setAttribute('fill', getColor(lot));
+    lotEls[i].setAttribute('fill-opacity', '0.82');
+  });
+}
+
+function buildLegend() {
+  const s = SCHEMES[colorMode], el = document.getElementById('legend');
+  el.innerHTML = '';
+  Object.entries(s.colors).forEach(([key, color]) => {
+    const total = DATA.lots.filter(l => s.getKey(l) === key).length;
+    if (!total) return;
+    const div = document.createElement('div');
+    div.className = 'leg-item' + (legendFilters.has(key) ? ' on' : '');
+    div.innerHTML = `<div class="leg-dot" style="background:${color}"></div>${key}<span class="leg-count">${total}</span>`;
+    div.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey) {
+        legendFilters.has(key) ? legendFilters.delete(key) : legendFilters.add(key);
+      } else {
+        if (legendFilters.size === 1 && legendFilters.has(key)) legendFilters.clear();
+        else { legendFilters.clear(); legendFilters.add(key); }
+      }
+      updateFilters();
+    });
+    el.appendChild(div);
+  });
+}
+
+// ── Pan/zoom ──
+let offX=0, offY=0, zoom=1, dragging=false, moved=false, lx, ly;
+function applyTf() { svg.style.transform = `translate(${offX}px,${offY}px) scale(${zoom})`; }
+mapWrap.addEventListener('mousedown', e => { if(satActive) return; dragging=true; moved=false; lx=e.clientX; ly=e.clientY; });
+document.addEventListener('mousemove', e => { if(!dragging) return; if(Math.abs(e.clientX-lx)+Math.abs(e.clientY-ly)>2) moved=true; offX+=e.clientX-lx; offY+=e.clientY-ly; lx=e.clientX; ly=e.clientY; applyTf(); });
+document.addEventListener('mouseup', () => dragging=false);
+mapWrap.addEventListener('wheel', e => {
+  if(satActive) return;
+  e.preventDefault();
+  const r=mapWrap.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+  const nz=Math.min(Math.max(zoom*(e.deltaY>0?.85:1.18),.4),16);
+  offX=mx-(mx-offX)*(nz/zoom); offY=my-(my-offY)*(nz/zoom); zoom=nz; applyTf();
+},{passive:false});
+document.getElementById('zin').addEventListener('click', () => {
+  const r=mapWrap.getBoundingClientRect(), cx=r.width/2, cy=r.height/2;
+  const nz=Math.min(zoom*1.3,16); offX=cx-(cx-offX)*(nz/zoom); offY=cy-(cy-offY)*(nz/zoom); zoom=nz; applyTf();
+});
+document.getElementById('zout').addEventListener('click', () => {
+  const r=mapWrap.getBoundingClientRect(), cx=r.width/2, cy=r.height/2;
+  const nz=Math.max(zoom*.77,.4); offX=cx-(cx-offX)*(nz/zoom); offY=cy-(cy-offY)*(nz/zoom); zoom=nz; applyTf();
+});
+
+document.getElementById('fit-btn').addEventListener('click', fitView);
+function fitView() {
+  const r = mapWrap.getBoundingClientRect();
+  zoom = Math.min(r.width/W, r.height/H) * .92;
+  offX = (r.width - W*zoom) / 2;
+  offY = (r.height - H*zoom) / 2;
+  applyTf();
+}
+window.addEventListener('resize', fitView);
+setTimeout(fitView, 80);
+
+document.getElementById('expand-btn').addEventListener('click', () => {
+  document.body.classList.toggle('map-expanded');
+  setTimeout(fitView, 50);
+});
+
+function populateSel(id, values) {
+  const sel = document.getElementById(id);
+  const existing = new Set(Array.from(sel.options).map(o => o.value));
+  [...new Set(values)].filter(v => v && !existing.has(v)).sort().forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+}
+populateSel('f-negocio', DATA.lots.map(l => l.negocio_comercial));
+populateSel('f-etapa',   DATA.lots.map(l => l.etapa));
+populateSel('f-avance',  DATA.lots.map(l => l.avance_obra));
+populateSel('f-manzana', DATA.lots.map(l => l.manzana));
+
+function getSelValues(id) {
+  const sel = document.getElementById(id);
+  if (sel.multiple) return Array.from(sel.selectedOptions).map(o => o.value);
+  return sel.value ? [sel.value] : [];
+}
+
+function lotMatches(lot) {
+  const s = SCHEMES[colorMode];
+  if (legendFilters.size > 0 && !legendFilters.has(s.getKey(lot))) return false;
+  const tipo = getSelValues('f-tipo');
+  const neg  = getSelValues('f-negocio');
+  const eta  = getSelValues('f-etapa');
+  const ava  = getSelValues('f-avance');
+  const mzn  = getSelValues('f-manzana');
+  const mic  = getSelValues('f-micro');
+  if (tipo.length && !tipo.includes(lot.tipo_inmueble)) return false;
+  if (neg.length  && !neg.includes(lot.negocio_comercial)) return false;
+  if (eta.length  && !eta.includes(lot.etapa)) return false;
+  if (ava.length  && !ava.includes(lot.avance_obra)) return false;
+  if (mzn.length  && !mzn.includes(lot.manzana)) return false;
+  if (mic.length) {
+    if (mic[0] === '__none') { if (lot.microbarrio) return false; }
+    else if (lot.microbarrio !== mic[0]) return false;
+  }
+  return true;
+}
+
+function fmtUSD(n) {
+  if (!n) return CFG.moneda + ' 0';
+  return CFG.moneda + ' ' + n.toLocaleString('es-AR',{minimumFractionDigits:0, maximumFractionDigits:0});
+}
+
+function updateFilters() {
+  let total=0, totalUSD=0, disp=0, dispUSD=0, adj=0, adjUSD=0, ent=0, entUSD=0;
+  DATA.lots.forEach((lot, i) => {
+    const match = lotMatches(lot);
+    lotEls[i].classList.toggle('dimmed', !match);
+    if (!match) return;
+    if (lot.estado === 'Sin datos') return;   // sin fila CRM: no suma a KPIs
+    const cost = parseFloat(lot.costo) || 0;
+    total++; totalUSD += cost;
+    if (lot.estado === 'Disponible') { disp++; dispUSD += cost; }
+    if (lot.estado === 'Adjudicado') { adj++;  adjUSD += cost; }
+    if (lot.estado === 'Entregado')  { ent++;  entUSD += cost; }
+  });
+  document.getElementById('kpi-total-q').textContent = total;
+  document.getElementById('kpi-total-usd').textContent = fmtUSD(totalUSD);
+  document.getElementById('kpi-disp-q').textContent = disp;
+  document.getElementById('kpi-disp-usd').textContent = fmtUSD(dispUSD);
+  document.getElementById('kpi-adj-q').textContent = adj;
+  document.getElementById('kpi-adj-usd').textContent = fmtUSD(adjUSD);
+  document.getElementById('kpi-ent-q').textContent = ent;
+  document.getElementById('kpi-ent-usd').textContent = fmtUSD(entUSD);
+  buildLegend();
+  syncSatFilters();  // ← patrón §10.1
+}
+
+document.querySelectorAll('.mode-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    colorMode = tab.dataset.mode;
+    legendFilters.clear();
+    applyColors();
+    updateFilters();
+  });
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  legendFilters.clear();
+  document.querySelectorAll('.flt-drop').forEach(s => s.value = '');
+  document.querySelectorAll('.flt-multi option').forEach(o => o.selected = false);
+  deselectLot();
+  applyColors();
+  updateFilters();
+});
+
+['f-tipo','f-negocio','f-etapa','f-avance','f-manzana','f-micro'].forEach(id => {
+  document.getElementById(id).addEventListener('change', updateFilters);
+});
+
+// ── Select / deselect ──
+function selectLot(i) {
+  if (selectedIdx === i) { deselectLot(); return; }
+  deselectLot();
+  selectedIdx = i;
+  lotEls[i].classList.add('sel');
+  renderDetail(DATA.lots[i]);
+  document.getElementById('detail-panel').classList.add('open');
+}
+function deselectLot() {
+  if (selectedIdx !== null) lotEls[selectedIdx].classList.remove('sel');
+  selectedIdx = null;
+  document.getElementById('detail-panel').classList.remove('open');
+}
+mapWrap.addEventListener('click', e => {
+  if (moved || satActive) return;
+  if (e.target === mapWrap || e.target === svg || e.target.closest('#map-svg') && !e.target.classList.contains('lot-poly')) deselectLot();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') deselectLot(); });
+
+function renderDetail(lot) {
+  const color = getColor(lot);
+  const fv = v => v || '—';
+  const fdate = v => { if(!v||v==='None'||v==='') return '—'; try{ const d=new Date(v); return String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear(); }catch(e){ return v; } };
+  const fusd = v => (!v||v==0) ? '—' : CFG.moneda+' '+parseFloat(v).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:0});
+  const fm2  = v => (!v||v==0) ? '—' : parseFloat(v).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m²';
+
+  document.getElementById('det-name').textContent = lot.nombre || ('Mza '+lot.manzana+' · Lote '+lot.lote);
+  const badge = document.getElementById('det-badge');
+  badge.style.display = '';
+  badge.style.background = color + '22';
+  badge.style.color = color;
+  badge.style.border = '1px solid ' + color + '44';
+  badge.innerHTML = `<span style="width:6px;height:6px;border-radius:50%;background:${color};display:inline-block"></span>${lot.estado}`;
+
+  const supPlano = lot.estado === 'Sin datos' && !lot.m2_plano ? `≈ ${fm2(lot.m2_calc)}` : fm2(lot.m2_terreno);
+  document.getElementById('det-body').innerHTML = `
+    ${lot.estado === 'Sin datos' ? '<div class="det-note">Unidad del plano sin fila en el export del CRM (17-12-2026).</div>' : ''}
+    <div class="det-grp">
+      <div class="det-grp-ttl">Ubicación</div>
+      <div class="det-row"><span class="det-k">Manzana</span><span class="det-v">${fv(lot.manzana)}</span></div>
+      <div class="det-row"><span class="det-k">${lot.microbarrio ? 'Unidad funcional' : 'Lote'}</span><span class="det-v">${fv(lot.lote)}</span></div>
+      ${lot.microbarrio ? `<div class="det-row"><span class="det-k">Microbarrio</span><span class="det-v">${lot.microbarrio}</span></div>
+      <div class="det-row"><span class="det-k">Macrolote</span><span class="det-v">${fv(lot.macrolote)}</span></div>` : ''}
+      <div class="det-row"><span class="det-k">Etapa</span><span class="det-v">${fv((lot.etapa||'').replace(/^Nogales II\s*-\s*/i,''))}</span></div>
+    </div>
+    <div class="det-grp">
+      <div class="det-grp-ttl">Producto</div>
+      <div class="det-row"><span class="det-k">Tipo</span><span class="det-v">${fv(lot.tipo_inmueble)}</span></div>
+      <div class="det-row"><span class="det-k">Estilo</span><span class="det-v">${fv(lot.estilo)}</span></div>
+      <div class="det-row"><span class="det-k">Dormitorios</span><span class="det-v">${fv(lot.dormitorios)}</span></div>
+    </div>
+    <div class="det-grp">
+      <div class="det-grp-ttl">Superficies</div>
+      <div class="det-row"><span class="det-k">Terreno total</span><span class="det-v">${supPlano}</span></div>
+      <div class="det-row"><span class="det-k">Construido</span><span class="det-v">${fm2(lot.m2_construido)}</span></div>
+    </div>
+    <div class="det-grp">
+      <div class="det-grp-ttl">Comercial</div>
+      <div class="det-row"><span class="det-k">Negocio</span><span class="det-v">${fv(lot.negocio_comercial)}</span></div>
+      <div class="det-row"><span class="det-k">Avance obra</span><span class="det-v">${fv(lot.avance_obra)}</span></div>
+      <div class="det-row"><span class="det-k">Entrega planif.</span><span class="det-v">${fdate(lot.fecha_entrega)}</span></div>
+    </div>
+    <div class="det-grp">
+      <div class="det-grp-ttl">Precio</div>
+      <div class="det-row"><span class="det-k">Costo</span><span class="det-v mono">${fusd(lot.costo)}</span></div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════
+// VISTA SATELITAL + EDITOR DE GEOREFERENCIA (core v2.0)
+// ══════════════════════════════════════════════════
+const TILE_URL = 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}';
+
+(function initSatButton(){
+  if (!CFG.satPendiente) return;
+  const b = document.getElementById('sat-toggle');
+  b.classList.add('pending');
+  b.innerHTML = '🛰️ Satélite · pendiente';
+  b.title = 'Falta georreferenciar el plano de N80 (los PDFs no traen coordenadas).';
+})();
+
+function initSatMap() {
+  if (satMap) return;
+  const allPts = DATA.lots.flatMap(l => l.pts);
+  const cxs = allPts.reduce((s,p) => s+p[0], 0) / allPts.length;
+  const cys = allPts.reduce((s,p) => s+p[1], 0) / allPts.length;
+  const [clat, clon] = svgToLL(cxs, cys);
+  satMap = L.map('sat-map', { center:[clat,clon], zoom:17, zoomControl:true, preferCanvas:true });
+  L.tileLayer(TILE_URL, { attribution:'© Google', maxZoom:21, tileSize:256, keepBuffer:4 }).addTo(satMap);
+  satLayerGroup = L.layerGroup().addTo(satMap);
+  satLabelLayer = L.layerGroup().addTo(satMap);
+  drawSatFeatures();
+  const allLL = DATA.lots.flatMap(l => l.pts.map(p => svgToLL(p[0], p[1])));
+  satMap.fitBounds(allLL, { padding:[20,20] });
+}
+
+function drawSatFeatures() {
+  if (!satMap) return;
+  satLayerGroup.clearLayers();
+  satLabelLayer.clearLayers();
+  satPolys = [];
+  DATA.lots.forEach(lot => {
+    const coords = lot.pts.map(p => svgToLL(p[0], p[1]));
+    const color  = getColor(lot);
+    const poly = L.polygon(coords, { color:'rgba(255,255,255,0.7)', weight:0.8, fillColor:color, fillOpacity:0.55 });
+    const fm2 = v => (!v||v==0) ? '—' : parseFloat(v).toFixed(2)+' m²';
+    const fusd = v => (!v||v==0) ? '—' : CFG.moneda+' '+parseFloat(v).toLocaleString('es-AR',{minimumFractionDigits:0,maximumFractionDigits:0});
+    poly.bindPopup(`<div style="min-width:170px;font-family:'DM Sans',sans-serif">
+      <div style="font-weight:600;font-size:13px;margin-bottom:4px">${lot.nombre||('Mza '+lot.manzana+' · Lote '+lot.lote)}</div>
+      <div style="display:inline-flex;align-items:center;gap:5px;background:${color}28;color:${color};border:1px solid ${color}45;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;margin-bottom:7px">
+        <span style="width:5px;height:5px;border-radius:50%;background:${color};display:inline-block"></span>${lot.estado||'—'}
+      </div>
+      <table style="font-size:11px;width:100%;border-collapse:collapse">
+        <tr><td style="color:#888;padding:1px 0">Manzana</td><td style="text-align:right;font-weight:500">${lot.manzana||'—'}</td></tr>
+        <tr><td style="color:#888;padding:1px 0">${lot.microbarrio?'UF':'Lote'}</td><td style="text-align:right;font-weight:500">${lot.lote||'—'}${lot.microbarrio?' · '+lot.microbarrio:''}</td></tr>
+        <tr><td style="color:#888;padding:1px 0">Terreno</td><td style="text-align:right;font-weight:500">${fm2(lot.m2_terreno)}</td></tr>
+        <tr><td style="color:#888;padding:1px 0">Precio</td><td style="text-align:right;font-weight:500;color:#5a9cf8">${fusd(lot.costo)}</td></tr>
+      </table></div>`, { maxWidth:240 });
+    poly.bindTooltip(lot.manzana + '-' + (lot.microbarrio ? lot.microbarrio + '-' : '') + lot.lote, { className:'sat-tip', sticky:true });
+    poly._lot = lot;  // ← ref para §10.1 (no usar índice)
+    satLayerGroup.addLayer(poly);
+    satPolys.push(poly);
+  });
+  DATA.manzanas.forEach(mz => {
+    const [cxm, cym] = centroid(mz.pts);
+    const [lat, lon] = svgToLL(cxm, cym);
+    satLabelLayer.addLayer(L.tooltip({ permanent:true, direction:'center', className:'sat-tip', interactive:false }).setContent('<b>' + (mz.label||'') + '</b>').setLatLng([lat, lon]));
+  });
+}
+
+// ── PATRÓN §10.1: syncSatFilters ──
+function syncSatFilters() {
+  if (!satActive || !satPolys.length) return;
+  satPolys.forEach(poly => {
+    const lot = poly._lot;
+    if (!lot) return;
+    const pass = lotMatches(lot);
+    poly.setStyle({
+      fillColor:   getColor(lot),
+      fillOpacity: pass ? 0.55 : 0.04,
+      opacity:     pass ? 1    : 0.15
+    });
+  });
+}
+
+function toggleSat() {
+  if (CFG.satPendiente) return;   // sin georreferencia: no se abre
+  satActive = !satActive;
+  const btn = document.getElementById('sat-toggle');
+  const satDiv = document.getElementById('sat-map');
+  const svgEl = document.getElementById('map-svg');
+  const wrap = document.getElementById('map-wrap');
+  if (satActive) {
+    btn.classList.add('active');
+    document.body.classList.add('sat-on');
+    btn.innerHTML = '🗺️ Plano';
+    satDiv.style.display = 'block';
+    satDiv.style.width  = wrap.offsetWidth  + 'px';
+    satDiv.style.height = wrap.offsetHeight + 'px';
+    wrap.style.overflow = 'visible';
+    svgEl.style.display = 'none';
+    document.querySelectorAll('.zoom-ctrls,.fit-btn,.compass').forEach(el => el.style.visibility = 'hidden');
+    initSatMap();
+    syncSatFilters();  // ← aplica filtro vigente al abrir
+    setTimeout(() => { if(satMap) satMap.invalidateSize(true); }, 50);
+    setTimeout(() => { if(satMap) satMap.invalidateSize(true); }, 300);
+    setTimeout(() => { if(satMap) satMap.invalidateSize(true); }, 800);
+  } else {
+    btn.classList.remove('active');
+    document.body.classList.remove('sat-on');
+    btn.innerHTML = '🛰️ Satélite';
+    satDiv.style.display = 'none';
+    svgEl.style.display = '';
+    wrap.style.overflow = 'hidden';
+    document.querySelectorAll('.zoom-ctrls,.fit-btn,.compass').forEach(el => el.style.visibility = '');
+    if (georefEditing) cancelGeorefEdit();
+  }
+}
+
+const grSliders = { dx:'gr-dx', dy:'gr-dy', sc:'gr-sc', rot:'gr-rot' };
+let grBackup = null;
+let pivotMarker = null;
+document.getElementById('georef-edit-btn').addEventListener('click', startGeorefEdit);
+document.getElementById('gr-save').addEventListener('click', saveGeoref);
+document.getElementById('gr-cancel').addEventListener('click', cancelGeorefEdit);
+
+function createPivotIcon() {
+  return L.divIcon({ className: '', html: '<div class="pivot-marker"><div class="pivot-ring"></div></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
+}
+function startGeorefEdit() {
+  georefEditing = true;
+  grBackup = JSON.parse(JSON.stringify(grAdj));
+  document.getElementById('gr-dx').value = grAdj.dx;
+  document.getElementById('gr-dy').value = grAdj.dy;
+  document.getElementById('gr-sc').value = grAdj.sc;
+  document.getElementById('gr-rot').value = grAdj.rot;
+  updateGeorefDisplays();
+  document.getElementById('georef-bar').classList.add('active');
+  document.getElementById('georef-edit-btn').style.display = 'none';
+  if (satMap) {
+    const [plat, plon] = svgToLL(grAdj.pivotX, grAdj.pivotY);
+    pivotMarker = L.marker([plat, plon], { icon: createPivotIcon(), draggable: true, zIndexOffset: 1000 }).addTo(satMap);
+    pivotMarker.on('dragend', function() {
+      const ll = pivotMarker.getLatLng();
+      const det = _lat_base[0]*_lon_base[1] - _lat_base[1]*_lon_base[0];
+      if (Math.abs(det) > 1e-20) {
+        const dlat = ll.lat - _lat_base[2], dlon = ll.lng - _lon_base[2];
+        grAdj.pivotX = ( _lon_base[1]*dlat - _lat_base[1]*dlon) / det;
+        grAdj.pivotY = (-_lon_base[0]*dlat + _lat_base[0]*dlon) / det;
+      }
+      updateGeorefDisplays();
+      drawSatFeatures();
+      syncSatFilters();
+      const [newLat, newLon] = svgToLL(grAdj.pivotX, grAdj.pivotY);
+      pivotMarker.setLatLng([newLat, newLon]);
+    });
+  }
+}
+function updateGeorefDisplays() {
+  document.getElementById('gr-dx-v').textContent = grAdj.dx.toFixed(0);
+  document.getElementById('gr-dy-v').textContent = grAdj.dy.toFixed(0);
+  document.getElementById('gr-sc-v').textContent = grAdj.sc.toFixed(3);
+  document.getElementById('gr-rot-v').textContent = grAdj.rot.toFixed(2);
+  const pivInfo = document.getElementById('gr-pivot-v');
+  if (pivInfo) { const [plat, plon] = svgToLL(grAdj.pivotX, grAdj.pivotY); pivInfo.textContent = plat.toFixed(4) + ', ' + plon.toFixed(4); }
+}
+Object.entries(grSliders).forEach(([key, id]) => {
+  document.getElementById(id).addEventListener('input', () => {
+    grAdj[key] = parseFloat(document.getElementById(id).value);
+    updateGeorefDisplays();
+    drawSatFeatures();
+    syncSatFilters();
+    if (pivotMarker) { const [plat, plon] = svgToLL(grAdj.pivotX, grAdj.pivotY); pivotMarker.setLatLng([plat, plon]); }
+  });
+});
+function removePivotMarker() { if (pivotMarker && satMap) { satMap.removeLayer(pivotMarker); pivotMarker = null; } }
+function saveGeoref() {
+  try { localStorage.setItem(GR_KEY, JSON.stringify(grAdj)); } catch(e) {}
+  georefEditing = false; grBackup = null; removePivotMarker();
+  document.getElementById('georef-bar').classList.remove('active');
+  document.getElementById('georef-edit-btn').style.display = '';
+}
+function cancelGeorefEdit() {
+  if (grBackup) grAdj = JSON.parse(JSON.stringify(grBackup));
+  grBackup = null; georefEditing = false; removePivotMarker();
+  drawSatFeatures(); syncSatFilters();
+  document.getElementById('georef-bar').classList.remove('active');
+  document.getElementById('georef-edit-btn').style.display = '';
+}
+
+// ══════════════════════════════════════════════════
+// INFRAESTRUCTURA
+// ══════════════════════════════════════════════════
+(function renderInfra() {
+  if (!INFRA || !INFRA.servicios || !INFRA.servicios.length) return;
+  const bar = document.getElementById('infra-bar-top');
+  let html = `<div class="infra-bar-label"><div class="infra-bar-label-title">Infraestructura</div><div class="infra-bar-label-date">${INFRA.fecha || ''}</div></div>`;
+  html += '<div class="infra-chip-group">';
+  INFRA.servicios.forEach(s => {
+    const pct = Math.round((s.avance || 0) * 100);
+    const noTiene = !s.tiene;
+    const color = noTiene ? '#474d5f' : pct >= 100 ? '#22d3a0' : pct >= 50 ? '#f5a623' : '#e85555';
+    const label = noTiene ? 'No tiene' : pct + '%';
+    const labelColor = noTiene ? '#e85555' : color;
+    const barWidth = noTiene ? 0 : pct;
+    const trackBg = noTiene ? 'repeating-linear-gradient(135deg,var(--surface2),var(--surface2) 3px,var(--surface3) 3px,var(--surface3) 6px)' : 'var(--surface2)';
+    html += `<div class="infra-chip"${noTiene ? ' title="Este emprendimiento no cuenta con este servicio"' : ''}>
+      <div class="infra-chip-top">
+        <span class="infra-chip-icon">${noTiene ? '✕' : s.icono || ''}</span>
+        <span class="infra-chip-name"${noTiene ? ' style="opacity:.5"' : ''}>${s.nombre}</span>
+        <span class="infra-chip-pct" style="color:${labelColor};font-size:${noTiene ? '8px' : '10px'}">${label}</span>
+      </div>
+      <div class="infra-chip-track" style="background:${trackBg}"><div class="infra-chip-fill" style="width:${barWidth}%;background:${color}"></div></div>
+    </div>`;
+  });
+  html += '</div>';
+  bar.innerHTML = html;
+})();
+
+// ── ARRANQUE ──
+applyColors();
+updateFilters();
+</script>
+</body>
+</html>
